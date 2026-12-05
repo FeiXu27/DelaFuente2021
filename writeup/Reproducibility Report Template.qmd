@@ -10,7 +10,7 @@ format:
 
 ## Introduction
 
-**Clarify key analysis of interest here**  You can also pre-specify additional analyses you plan to do.
+**Clarify key analysis of interest here** 
 
 ### Justification for choice of study
 
@@ -18,7 +18,7 @@ format:
 
 ### Anticipated challenges
 
-  I will simulate the individual dataset from the study and look at whether the model used in the study is robust by analyzing the age effect. Because the paper and supplement materials did not provide a complete statistic output, I will first refit the original GLMM (Response variable: node degree; Predictor variables: Age + Sex * Exp_con; Random effects: Groups ID + Daily sessions) with the original dataset. Next, I will simulate the data 100 times while keeping all the original variables required from the H1b (Exp_con ("Condition" in dataset), Session, Group, Individual, Sex, Age) for each observation. For simulation, I will generate new node degree values (Animals_shared) by preserving the Sex * Exp_con effect and setting age effect = 0. Then, I will refit the original GLMM with the simulated data and check how often does the model report a significant age effect. Because the authors didn't provide the original code, the reconstructed models may not reproduce the exact original implementation.
+  I will simulate the individual dataset from the study and look at whether the model used in the study is robust by analyzing the age effect. Because the paper and supplement materials did not provide a complete statistic output, I will first refit the original MCMCglmm (Response variable: node degree; Predictor variables: Age + Sex * Exp_con; Random effects: Groups ID + Daily sessions) with the original dataset. Next, I will refit the original data with an extended model (adding Individual ID in the random effects). Then, I will simulate the data 100 times while keeping all the original variables required from the H1b (Exp_con ("Condition" in dataset), Session, Group, Individual, Sex, Age) for each observation. For simulation, I will generate new node degree values (Animals_shared) by preserving the Sex * Exp_con effect and random effect variance from the extended model while setting age effect = 0. I will refit both the original and the extended MCMCglmm with the simulated data and check how often does the model report a significant age effect. Because the authors didn't provide the original code, the reconstructed models may not reproduce the exact original implementation.
 
 ### Links
 
@@ -30,14 +30,14 @@ Original dataset: https://github.com/FeiXu27/DelaFuente2021/blob/main/original_p
 
 ### Learning goals
 
-  This project is feasible because it includes stimulation only. I would like to gain in-depth coding skills with R on cleaning, simulating, and analyzing data. I would like to develop critical thinking skills on analyzing the robustness of models instead of simply accepting all the models and statistics presented by the researchers. I will also gain a deep understanding of GLMM so that I can readily use them in future projects.
+  This project is feasible because it includes stimulation only for wild animal populations. I would like to gain in-depth coding skills with R on cleaning, simulating, and analyzing data. I would like to develop critical thinking skills on analyzing the robustness of models instead of simply accepting all the models and statistics presented by the researchers. I will also gain a deep understanding of MCMCglmm so that I can readily use them in future projects.
 
 
 ## Methods
 
 ### Description of the steps required to reproduce the results
 
-  First of all, I will refit the original GLMM. I need to clean the dataset by extracting the variables required for H1b and reconstruct individual session numbers with a unique ID. Next, I will fit the original H1b MCMCglmm model (Response variable: node degree; Predictor variables: Age + Sex * Exp_con; Random effects: Groups ID + Daily sessions). The paper used an uninformative prior (V = 1, nu = 0.002), resulting in a singular error when I was running the model. Thus I will add residual prior (V = 1, nu = 0.002) and the change to prior to V = 1, nu = 1, alpha.mu = 0, alpha.V = 1000. I will then refit the original GLMM with an extra random effect of Individual ID.
+  First of all, I will refit the original MCMCglmm. I need to clean the dataset by extracting the variables required for H1b and reconstruct individual session numbers with a unique ID. Next, I will fit the original H1b MCMCglmm model (Response variable: node degree; Predictor variables: Age + Sex * Exp_con; Random effects: Groups ID + Daily sessions). The paper used an uninformative prior (V = 1, nu = 0.002), resulting in a singular error when I was running the model. Thus I will add residual prior (V = 1, nu = 0.002) and the change to prior to V = 1, nu = 1, alpha.mu = 0, alpha.V = 1000. I will then refit the and extended MCMCglmm with an extra random effect of Individual ID.
   To simulate the study, I need to first prepare three new variables ("Group_size_session", "max_share", and "not_shared"). 
   "Group_size_session" is defined as the maximum Animals_shared (of the session) + 1. "Max_shared" is defined as Group_size_session - 1. "Not_shared" is defined as Group_size_session - Animals_shared.
   Next, I will generate new node degree values (Animals_shared) by preserving the posterior means from the extended model (both fixed effects and random effects) and setting age effect = 0. To prevent generating node degree values that exceed the max_shared, I will use the upper-truncated Poisson model and set Animals_shared <= Group_size_session - 1. Then, I will refit the simulated dataset with two models: first with the same MCMCglmm as the original, and a second extended model with the same model but adding Individual ID as another random effect. I will summarise the model and define "significant" result as p < 0.05 and 95% CI excluding 0. Finally, I will run the original and extended model 100 times and calculate the false positive rate of the age effect.
@@ -48,7 +48,7 @@ Original dataset: https://github.com/FeiXu27/DelaFuente2021/blob/main/original_p
   1. My simulation data has an effect of 0 for age, while the original model reveals a significant main effect of age.
   2. My second simulation model includes individual ID as a random effect, while the original model doesn't have it.
   3. While the original model use Poisson for count data, my simulation will use an upper-truncated Poisson model for the node degree to ensure that simulated data won't exceed maximum. 
-  4. My reproduction and simultion used a different prior (V = 1, nu = 1, alpha.mu = 0, alpha.V = 1000) and added a residual prior (V = 1, nu = 0.002).
+  4. My reproduction and simulation used a different prior (V = 1, nu = 1, alpha.mu = 0, alpha.V = 1000) and added a residual prior (V = 1, nu = 0.002).
     5. Using the paper's chain settings (nitt = 230,000, burnin = 30,000, thin = 200), which save 1,000 posterior draws, the effective sample size (ESS) for the Age effect was well below the paper's reported 1,000 (see MCMC diagnostics). Because 1,000 is the number of saved draws, an ESS of 1,000 would mean no autocorrelation at all. The paper's value may refer to saved draws rather than ESS. I kept the paper's settings and report the ESS I obtained.
 
 
@@ -57,7 +57,7 @@ Original dataset: https://github.com/FeiXu27/DelaFuente2021/blob/main/original_p
 ### Measure of success
 
   The outcome measure for success is the frequency of models detecting a significant age effect when the simulated age effect is set to 0.
-  This outcome is computed by simulating 100 datasets and fitting them with both the original MCMCglmm and the extended model that adds individual ID in the random effects. For each simulation, significance of age effect is recorded, and the significant value will be used to assess the robustness of the orignal model.
+  This outcome is computed by simulating 100 datasets and fitting them with both the original MCMCglmm and the extended model that adds individual ID in the random effects. For each simulation, significance of age effect is recorded, and the significant value will be used to assess the robustness of the original model.
 
 
 ### Pipeline progress
@@ -118,7 +118,7 @@ clean_data <- as.data.frame(clean_data)
 
 ### Key analysis
 
-#### run original GLMM 
+#### Reproduction 
 ##### original model
 ```{r}
 # convert to categories
@@ -152,7 +152,7 @@ node_degree_origin_MCMCglmm <- MCMCglmm(
 summary(node_degree_origin_MCMCglmm)
 ```
 
-##### original GLMM + ID as random
+##### Extended model (original GLMM + Individual ID as random)
 ```{r}
 prior_extended <- list(
   R = list(V = 1, nu = 0.002),
@@ -189,8 +189,9 @@ ggplot(clean_data, aes(x = Age, y = Animals_shared)) +
     limits = c("A", "J"),
     labels = c("Adult", "Juvenile")
   ) +
-  labs(x = "Age", y = "Animals shared") +
-  theme_classic(base_size = 14)
+  labs(title = "Original Data",
+       x = "Age", y = "Node degree") +
+    theme(plot.title = element_text(hjust = 0.5))
 ```
 
 #### simulation
@@ -223,7 +224,7 @@ stopifnot(
 )
 
 
-# 1. Extract generating parameters from the EXTENDED model
+# 1. Extract generating parameters from the extended model
 get_parameters <- function(fit, individual_variance) {
 
   beta <- colMeans(fit$Sol)[colnames(X)]
@@ -470,7 +471,7 @@ head(sim_datasets[[1]])
 ```
 
 ```{r}
-# plot
+# plot simulated data
 sim_plot_data <- bind_rows(sim_datasets, .id = "simulation") %>%
   select(simulation, Age, Animals_shared)
 
@@ -480,14 +481,15 @@ ggplot(sim_plot_data, aes(x = Age, y = Animals_shared)) +
     limits = c("A", "J"),
     labels = c("Adult", "Juvenile")
   ) +
-  labs(x = "Age", y = "Animals shared") +
-  theme_classic(base_size = 14)
+   labs(title = "S Data",
+       x = "Age", y = "Node degree") +
+    theme(plot.title = element_text(hjust = 0.5))
 ```
 
 ```{r}
 ncores <- 2L
 
-# 5. Fit ORIGINAL MODEL to each simulated dataset
+# 5. Fit original model to each simulated dataset
 # Random effects: Group + Session_ID
 
 set.seed(789)
@@ -537,7 +539,7 @@ results_original <- bind_rows(original_list)
 
 saveRDS(results_original, "results_original.rds")
 
-# Present ORIGINAL MODEL results
+# Present original model results
 performance_original <- summarise_performance(results_original)
 
 print(performance_original, width = Inf)
@@ -554,8 +556,8 @@ diagnostics_original <- results_original %>%
 print(diagnostics_original)
 
 
-# 6. Fit ORIGINAL MODEL + INDIVIDUAL
-# Random effects: Group + Session_ID + Individual
+# 6. Fit extended model
+# Random effects: Group + Session_ID + Individual ID
 
 set.seed(101112)
 
@@ -580,21 +582,21 @@ individual_list <- parallel::mclapply(seq_len(nsim), function(i) {
     extract_age(
       fit = fit_individual,
       iteration = i,
-      model_name = "Original + Individual"
+      model_name = "Extended"
     )
 
   }, error = function(e) {
 
     failed_result(
       iteration = i,
-      model_name = "Original + Individual",
+      model_name = "Extended",
       error_message = conditionMessage(e)
     )
 
   })
 
   if (i %% 10 == 0) {
-    message("Original + Individual: ", i, " / ", nsim)
+    message("Extended: ", i, " / ", nsim)
   }
 
   result
@@ -604,7 +606,7 @@ results_extended <- bind_rows(individual_list)
 
 saveRDS(results_extended, "results_extended.rds")
 
-# Present ORIGINAL MODEL + INDIVIDUAL results
+# Present extended model results
 performance_individual <- summarise_performance(
   results_extended
 )
@@ -623,7 +625,7 @@ diagnostics_extended <- results_extended %>%
 print(diagnostics_extended)
 ```
 
-##### plot (false-positive rate)
+##### plot (false-positive rate for both models)
 ```{r}
 plot_data <- bind_rows(
   results_original %>% mutate(model = "Original"),
@@ -696,7 +698,7 @@ ggplot(
 saved_draws <- nrow(node_degree_origin_MCMCglmm$Sol)  # (230000 - 30000) / 200 = 1000
 
 ess_real <- tibble(
-  model = c("Original", "Original + Individual"),
+  model = c("Original", "Extended"),
   age_ESS = c(
     summary(node_degree_origin_MCMCglmm)$solutions["AgeJ", "eff.samp"],
     summary(node_degree_extended_MCMCglmm)$solutions["AgeJ", "eff.samp"]
@@ -720,15 +722,41 @@ ess_real
 ess_sim
 ```
 
-For the real-data refits, the ESS for the Age effect was [ ] (original model) and [ ] (original + Individual), out of 1,000 saved draws. Across the 100 simulated datasets, the median Age ESS was 72 (range 19–120) for the original model and 96 (range 40–173) for the original + Individual model. Low ESS makes each estimate noisier, but it does not appear to change the conclusion. When only the better-mixed fits (Age ESS ≥ 80) are kept, the false-positive rate is about the same as with all fits: 6% (33 fits) vs 4% (100 fits) for the original model, and 3% (71 fits) vs 3% (100 fits) for the original + Individual model.
+For the real-data refits, the ESS for the Age effect was 82 (original model) and 170 (extended model), out of 1,000 saved draws. Across the 100 simulated datasets, the median Age ESS was 72 (range 19–120) for the original model and 96 (range 40–173) for the extended model. Low ESS makes each estimate noisier, but it does not appear to change the conclusion. When only the better-mixed fits (Age ESS ≥ 80) are kept, the false-positive rate is about the same as with all fits: 6% (33 fits) vs 4% (100 fits) for the original model, and 3% (71 fits) vs 3% (100 fits) for the Extended model.
 
 
 ## Discussion
 
 ### Summary of Reproduction Attempt
-
-Open the discussion section with a paragraph summarizing the primary result from the key analysis and assess whether you successfully reproduced it, partially reproduced it, or failed to reproduce it.  
+#### Reproduction
+  I successfully reproduced the primary result from the paper. The Age effect in the paper is 0.14 (95% CI [0.06, 20], p-MCMC < 0.001). Reproduction of the original MCMCglmm gained an age effect of 0.14 (95% CI [0.07, 0.21], p-MCMC < 0.001). Refitting the data with extended MCMCglmm reached an age effect of 0.14 (95% CI [0.03, 0.25], p-MCMC = 0.028). Even though the prior is unknown and the original coding material is missing, the direct reproduction yielded a value that is almost the same as the result from the paper. The effect of other variables that are not of interest also yielded very similar results.
+  
+#### Simulation
+  Fitting the original and the extended model with the 100 simulated datasets yielded a 4% and 3% false-positive rate, respectively. To be specific, when setting the age effect = 0, 4 datasets reported significant age effect when fitting with the original model and 3 datasets reported significant age effect when fitting with the extended model. Both false-positive rate lie under the 5% benchmark, suggesting that the model used by the study is robust. 
 
 ### Commentary
 
-Add open-ended commentary (if any) reflecting (a) insights from follow-up exploratory analysis of the dataset, (b) assessment of the meaning of the successful or unsuccessful reproducibility attempt - e.g., for a failure to reproduce the original findings, are the differences between original and present analyses ones that definitely, plausibly, or are unlikely to have been moderators of the result, and (c) discussion of any objections or challenges raised by the current and original authors about the reproducibility attempt (if you contacted them).  None of these need to be long.
+  Adding Individual ID as a random effect in the extended model barely changed the estimated age difference, suggesting that the magnitude and direction of the comparisons between social tolerance of juveniles and adults were stable across models. The 95% CI widened and the p-MCMC increased slightly after accounting for individual variance, suggesting greater uncertainty. This pattern can be explained by less independent information when study conducted repeated observation on the same animal.
+
+
+1. What assumptions does your generative model make about participant behavior, and which aspects of the real experiment does it simplify or omit?
+
+  My generative model set the age effect to 0, assuming that being a juvenile does not affect the number of animals one shares with during feeding. In addition, when simulating node degree, the possible node degree value was set to be below the Max-shared value, ignoring other statistical patterns such as the mean and variance of the original data that may reflect the real social interactions. In general, the model represents dependence through shared random effects for groups, sessions, and individual IDs, omitting participant characteristics, temporal dependence, partner preference, and other social interactions.
+
+
+2. Show how your simulated dataset flows through your planned analysis pipeline. Does this recover any mismatches or bugs?
+  
+  Simulated dataset flows through the planned analysis pipline pretty well, going from 1. reproducing original model, 2. reproducing extended model, 3. created 100 simulated dataset, 4. fitting datasets with original and extended model, and 5. calculating the false-positive rate.
+  There is mismatch for ESS during reproduction. Specifically, the ESS is low for both reproduction and simulation even when using a wide prior, while the original paper reports a high ESS of ~1000 for all parameters. However, the chain used by the authors suggest a posterior draw of 1000, making 1000 ESS unlikely. Thus we doubt that the paper meant saved draws rather than ESS and we determined to keep the paper's settings. 
+  In addition, the simulated data was generated using the effects and variance from the extended MCMCglmm instead of from the original MCMCglmm.
+  
+
+3. Identify one insight your simulation gave you about the strengths or limitations of the original experimental design.
+
+  My simulation allows me to gain hands-on practice to learn how to check the false-positive rate and the robustness of a model. The simulation ensures that the original experiment used robust models for data analysis. 
+  There are also limitations. For example, the study explored how marmosets adjust their partner choices (age, sex, rank) in response to food availability. However, the model didn't explore age * exp_con interaction, leaving the question of whether juveniles and adults face different social tolerance based on food availability open. In addition, the low ESS suggests high dependence among the parameters. More importantly, the sample size of juveniles is small, accounted for the increased p-value for the extended model, suggesting high dependence among repeated observations of the same animal.
+  
+
+4. How would this simulation help you design a follow-up experiment with a similar paradigm?
+
+  This simulation prompt me to design lab-based experiment to explore how social tolerance towards juveniles change based on both the caregiver identity (breeding female, males, helper females) and food availability (scramble and contest). Seriously manipulated experiments under controlled condition can provide better insights into juvenile-adult interactions that contribute to both brain and behavioral development in juveniles.
