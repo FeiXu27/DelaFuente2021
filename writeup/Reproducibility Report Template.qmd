@@ -461,7 +461,7 @@ for (i in seq_along(sim_datasets)) {
 
   assertthat::assert_that(
     all(dat$Animals_shared <= dat$max_share),
-    msg = sprintf("Dataset %d failed the Animals_shared < max_share check.", i)
+    msg = sprintf("Dataset %d failed the Animals_shared <= max_share check.", i)
   )
 }
 
